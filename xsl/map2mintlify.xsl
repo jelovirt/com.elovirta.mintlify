@@ -5,7 +5,7 @@
                 version="3.0"
                 exclude-result-prefixes="xs js">
 
-  <xsl:output method="json" use-character-maps="json"/>
+  <xsl:output method="json" indent="yes" use-character-maps="json"/>
 
   <!-- The JSON output method escapes solidus unless it's in a character map -->
   <xsl:character-map name="json">
