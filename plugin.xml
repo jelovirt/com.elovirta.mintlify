@@ -1,4 +1,6 @@
 <plugin id="com.elovirta.mintlify" version="1.0.0">
   <feature extension="ant.import" file="build.xml"/>
-  <transtype name="mintlify" extends="mdx" desc="Mintlify"/>
+  <transtype name="mintlify" extends="mdx" desc="Mintlify">
+    <param name="mintlify.name" desc="Specifies the site name. The default value is the title of the root map." type="string"/>
+  </transtype>
 </plugin>
