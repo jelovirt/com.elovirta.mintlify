@@ -7,7 +7,8 @@
                 xmlns:dita-ot="http://dita-ot.sourceforge.net/ns/201007/dita-ot"
                 xmlns:js="js"
                 xmlns:util="util"
-                exclude-result-prefixes="xs js util ditamsg related-links dita-ot">
+                xmlns:ast="com.elovirta.dita.markdown"
+                exclude-result-prefixes="xs js util ast ditamsg related-links dita-ot">
 
   <xsl:import href="plugin:org.lwdita:xsl/dita2mdx.xsl"/>
 
@@ -87,28 +88,119 @@
   </xsl:template>
 
   <xsl:template match="*[@audience | @product | @platform | @otherprops]" priority="1000">
-    <component name="Profile">
-      <xsl:for-each select="@audience | @product | @platform | @otherprops">
-        <prop name="{name()}">
-          <js:array>
-            <xsl:for-each select="tokenize(normalize-space(.), '\s+')">
-              <js:string>
-                <xsl:value-of select="."/>
-              </js:string>
-            </xsl:for-each>
-          </js:array>
-        </prop>
-      </xsl:for-each>
+    <xsl:param name="profile" as="xs:boolean" select="true()" tunnel="yes"/>
+    <xsl:variable name="content" as="node()*">
       <xsl:next-match/>
-    </component>
+    </xsl:variable>
+    <xsl:choose>
+      <xsl:when test="$profile">
+        <xsl:variable name="props" as="element(prop)+">
+          <xsl:for-each select="@audience | @product | @platform | @otherprops">
+            <prop name="{name()}">
+              <js:array>
+                <xsl:for-each select="tokenize(normalize-space(.), '\s+')">
+                  <js:string>
+                    <xsl:value-of select="."/>
+                  </js:string>
+                </xsl:for-each>
+              </js:array>
+            </prop>
+          </xsl:for-each>
+        </xsl:variable>
+        <xsl:call-template name="add-profile">
+          <xsl:with-param name="content" select="$content"/>
+          <xsl:with-param name="props" select="$props"/>
+        </xsl:call-template>
+      </xsl:when>
+      <xsl:otherwise>
+        <xsl:sequence select="$content"/>
+      </xsl:otherwise>
+    </xsl:choose>
   </xsl:template>
 
+  <!-- Wrap content in a Profile component. Elements whose parent only allows
+       specific children, such as list items, get the component inside them. -->
+  <xsl:template name="add-profile">
+    <xsl:param name="content" as="node()*"/>
+    <xsl:param name="props" as="element(prop)+"/>
+    <xsl:choose>
+      <xsl:when test="empty($content)"/>
+      <xsl:when test="exists($content[util:is-structural(.)])">
+        <xsl:apply-templates select="$content" mode="add-profile">
+          <xsl:with-param name="props" select="$props"/>
+        </xsl:apply-templates>
+      </xsl:when>
+      <xsl:otherwise>
+        <component name="Profile">
+          <xsl:if test="every $node in $content satisfies not(ast:is-block($node))">
+            <xsl:attribute name="inline" select="'true'"/>
+          </xsl:if>
+          <xsl:copy-of select="$props"/>
+          <xsl:copy-of select="$content"/>
+        </component>
+      </xsl:otherwise>
+    </xsl:choose>
+  </xsl:template>
+
+  <xsl:template match="node()" mode="add-profile">
+    <xsl:copy-of select="."/>
+  </xsl:template>
+
+  <xsl:template match="*[util:is-structural(.)]" mode="add-profile">
+    <xsl:param name="props" as="element(prop)+"/>
+    <xsl:copy>
+      <xsl:copy-of select="@* | prop | head"/>
+      <xsl:call-template name="add-profile">
+        <xsl:with-param name="content" select="node() except (prop | head)"/>
+        <xsl:with-param name="props" select="$props"/>
+      </xsl:call-template>
+    </xsl:copy>
+  </xsl:template>
+
+  <xsl:function name="util:is-structural" as="xs:boolean">
+    <xsl:param name="node" as="node()"/>
+    <xsl:sequence select="exists($node/(self::pandoc | self::header | self::li | self::dlentry | self::dt | self::dd |
+                                        self::thead | self::tbody | self::tr | self::tablecell |
+                                        self::component[@name = 'Step']))"/>
+  </xsl:function>
+
   <xsl:template match="*[contains(@class, ' topic/note ')]" name="topic.note">
-    <xsl:variable name="type" select="if (exists(@type)) then util:capitalize(@type) else 'Note'"/>
-    <component type="{$type}">
+    <xsl:variable name="type" as="xs:string" select="(@type, 'note')[1]"/>
+    <xsl:variable name="component" as="xs:string" select="util:note-component($type)"/>
+    <component name="{$component}">
+      <xsl:if test="lower-case($component) ne $type">
+        <strong>
+          <xsl:choose>
+            <xsl:when test="$type = 'other'">
+              <xsl:value-of select="(@othertype, $type)[1]"/>
+            </xsl:when>
+            <xsl:otherwise>
+              <xsl:call-template name="getVariable">
+                <xsl:with-param name="id" select="util:capitalize($type)"/>
+              </xsl:call-template>
+            </xsl:otherwise>
+          </xsl:choose>
+          <xsl:call-template name="getVariable">
+            <xsl:with-param name="id" select="'ColonSymbol'"/>
+          </xsl:call-template>
+        </strong>
+        <xsl:text> </xsl:text>
+      </xsl:if>
       <xsl:apply-templates/>
     </component>
   </xsl:template>
+
+  <!-- Closest Mintlify callout component for a DITA note type -->
+  <xsl:function name="util:note-component" as="xs:string">
+    <xsl:param name="type" as="xs:string"/>
+    <xsl:choose>
+      <xsl:when test="$type = ('tip', 'fastpath')">Tip</xsl:when>
+      <xsl:when test="$type = ('important', 'notice')">Info</xsl:when>
+      <xsl:when test="$type = ('attention', 'caution', 'restriction', 'trouble', 'warning')">Warning</xsl:when>
+      <xsl:when test="$type = 'danger'">Danger</xsl:when>
+      <xsl:otherwise>Note</xsl:otherwise>
+    </xsl:choose>
+  </xsl:function>
 
   <xsl:template match="*[contains(@class, ' topic/pre ')]" name="topic.pre">
     <xsl:apply-templates select="*[contains(@class, ' ditaot-d/ditaval-startprop ')]" mode="out-of-line"/>
@@ -143,13 +235,18 @@
       <xsl:call-template name="commonattributes"/>
       <xsl:call-template name="setidaname"/>
       <prop name="title">
-        <xsl:attribute name="value">
-          <xsl:variable name="ast" as="item()*">
-            <xsl:apply-templates select="*[contains-token(@class, 'task/cmd')]"/>
-          </xsl:variable>
-          <!-- TODO: only allow strong, emph, or code -->
-          <xsl:apply-templates select="$ast" mode="ast"/>
-        </xsl:attribute>
+        <xsl:variable name="ast" as="item()*">
+          <xsl:apply-templates select="*[contains-token(@class, 'task/cmd')]">
+            <xsl:with-param name="profile" select="false()" tunnel="yes"/>
+          </xsl:apply-templates>
+        </xsl:variable>
+        <xsl:variable name="title" as="xs:string">
+          <xsl:value-of>
+            <!-- TODO: only allow strong, emph, or code -->
+            <xsl:apply-templates select="$ast" mode="ast"/>
+          </xsl:value-of>
+        </xsl:variable>
+        <xsl:attribute name="value" select="normalize-space($title)"/>
       </prop>
       <xsl:apply-templates select="* except *[contains-token(@class, 'task/cmd')]"/>
     </component>
