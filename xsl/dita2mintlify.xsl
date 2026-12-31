@@ -161,7 +161,7 @@
     <xsl:param name="node" as="node()"/>
     <xsl:sequence select="exists($node/(self::pandoc | self::header | self::li | self::dlentry | self::dt | self::dd |
                                         self::thead | self::tbody | self::tr | self::tablecell |
-                                        self::component[@name = 'Step']))"/>
+                                        self::component[@name = ('Step', 'dt', 'dd')]))"/>
   </xsl:function>
 
   <xsl:template match="*[contains(@class, ' topic/note ')]" name="topic.note">
@@ -213,6 +213,81 @@
       <xsl:apply-templates mode="text-only"/>
     </codeblock>
     <xsl:apply-templates select="*[contains(@class, ' ditaot-d/ditaval-endprop ')]" mode="out-of-line"/>
+  </xsl:template>
+
+  <!-- definition list -->
+
+  <!-- MDX doesn't support Markdown definition lists, use HTML elements -->
+  <xsl:template match="*[contains(@class, ' topic/dl ')]" name="topic.dl">
+    <xsl:apply-templates select="*[contains(@class, ' ditaot-d/ditaval-startprop ')]" mode="out-of-line"/>
+    <component name="dl">
+      <xsl:apply-templates select="@id" mode="id-prop"/>
+      <xsl:apply-templates select="*[contains(@class, ' topic/dlhead ') or contains(@class, ' topic/dlentry ')]"/>
+    </component>
+    <xsl:apply-templates select="*[contains(@class, ' ditaot-d/ditaval-endprop ')]" mode="out-of-line"/>
+  </xsl:template>
+
+  <xsl:template match="*[contains(@class, ' topic/dlhead ')]" name="topic.dlhead">
+    <xsl:apply-templates select="*[contains(@class, ' topic/dthd ') or contains(@class, ' topic/ddhd ')]"/>
+  </xsl:template>
+
+  <xsl:template match="*[contains(@class, ' topic/dlentry ')]" name="topic.dlentry">
+    <xsl:apply-templates select="*[contains(@class, ' topic/dt ') or contains(@class, ' topic/dd ')]"/>
+  </xsl:template>
+
+  <xsl:template match="*[contains(@class, ' topic/dt ')]" name="topic.dt">
+    <component name="dt" inline="true">
+      <xsl:apply-templates select="@id" mode="id-prop"/>
+      <xsl:if test="exists(../@id) and empty(preceding-sibling::*[contains(@class, ' topic/dt ')])">
+        <component name="a" inline="true">
+          <xsl:apply-templates select="../@id" mode="id-prop"/>
+        </component>
+      </xsl:if>
+      <xsl:apply-templates select="../*[contains(@class, ' ditaot-d/ditaval-startprop ')]" mode="out-of-line"/>
+      <xsl:choose>
+        <xsl:when test="@keyref and @href">
+          <link>
+            <xsl:apply-templates select="." mode="add-linking-attributes"/>
+            <xsl:apply-templates/>
+          </link>
+        </xsl:when>
+        <xsl:otherwise>
+          <xsl:apply-templates/>
+        </xsl:otherwise>
+      </xsl:choose>
+      <xsl:apply-templates select="../*[contains(@class, ' ditaot-d/ditaval-endprop ')]" mode="out-of-line"/>
+    </component>
+  </xsl:template>
+
+  <xsl:template match="*[contains(@class, ' topic/dd ')]" name="topic.dd">
+    <component name="dd">
+      <xsl:apply-templates select="@id" mode="id-prop"/>
+      <xsl:apply-templates select="../*[contains(@class, ' ditaot-d/ditaval-startprop ')]" mode="out-of-line"/>
+      <xsl:apply-templates/>
+      <xsl:apply-templates select="../*[contains(@class, ' ditaot-d/ditaval-endprop ')]" mode="out-of-line"/>
+    </component>
+  </xsl:template>
+
+  <xsl:template match="*[contains(@class, ' topic/dthd ')]" name="topic.dthd">
+    <component name="dt" inline="true">
+      <xsl:apply-templates select="@id" mode="id-prop"/>
+      <strong>
+        <xsl:apply-templates/>
+      </strong>
+    </component>
+  </xsl:template>
+
+  <xsl:template match="*[contains(@class, ' topic/ddhd ')]" name="topic.ddhd">
+    <component name="dd">
+      <xsl:apply-templates select="@id" mode="id-prop"/>
+      <strong>
+        <xsl:apply-templates/>
+      </strong>
+    </component>
+  </xsl:template>
+
+  <xsl:template match="@id" mode="id-prop">
+    <prop name="id" value="{.}"/>
   </xsl:template>
 
   <!-- task -->
