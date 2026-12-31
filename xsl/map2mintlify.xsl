@@ -5,24 +5,7 @@
                 version="3.0"
                 exclude-result-prefixes="xs js">
 
-  <xsl:output method="json" indent="yes" use-character-maps="json"/>
-
-  <!-- The JSON output method escapes solidus unless it's in a character map -->
-  <xsl:character-map name="json">
-    <xsl:output-character character="/" string="/"/>
-  </xsl:character-map>
-
-  <!-- Site name, overrides map title -->
-  <xsl:param name="mintlify.name" as="xs:string?"/>
-  <!-- Site name if the map doesn't have a title -->
-  <xsl:param name="default-name" as="xs:string?"/>
-
-  <xsl:variable name="site-name" as="xs:string"
-                select="(($mintlify.name,
-                          /*/*[contains-token(@class, 'topic/title')]//*[contains-token(@class, 'bookmap/mainbooktitle')],
-                          /*/*[contains-token(@class, 'topic/title')],
-                          /*/@title,
-                          $default-name) ! normalize-space(.))[. ne ''][1]"/>
+  <xsl:import href="json-output.xsl"/>
 
   <xsl:template match="/">
     <xsl:apply-templates select="*"/>
@@ -33,24 +16,8 @@
       <xsl:apply-templates select="*[contains-token(@class, 'map/topicref')]"/>
     </xsl:variable>
     <xsl:sequence select="map {
-      '$schema': 'https://mintlify.com/docs.json',
-      'theme': 'mint',
-      'name': $site-name,
-      'colors': map {
-        'primary': '#16A34A'
-      },
-      'navigation': map {
-(:        'groups': array {
-          map {
-            'group': 'group title',
-            'pages': array {
-                $pages
-              }
-          }
-        } :)
-        'pages': array {
-          $pages
-        }
+      'pages': array {
+        $pages
       }
     }"/>
   </xsl:template>
