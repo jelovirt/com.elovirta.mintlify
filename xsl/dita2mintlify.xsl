@@ -140,6 +140,8 @@
 
   <xsl:template match="*[contains-token(@class, 'task/steps')]/*[contains-token(@class, 'task/step')]" >
     <component name="Step">
+      <xsl:call-template name="commonattributes"/>
+      <xsl:call-template name="setidaname"/>
       <prop name="title">
         <xsl:attribute name="value">
           <xsl:variable name="ast" as="item()*">
@@ -149,8 +151,6 @@
           <xsl:apply-templates select="$ast" mode="ast"/>
         </xsl:attribute>
       </prop>
-      <xsl:call-template name="commonattributes"/>
-      <xsl:call-template name="setidaname"/>
       <xsl:apply-templates select="* except *[contains-token(@class, 'task/cmd')]"/>
     </component>
   </xsl:template>
