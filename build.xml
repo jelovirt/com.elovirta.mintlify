@@ -23,6 +23,7 @@
     <pipeline message="Convert DITA map to Mintlify navigation" taskname="xslt">
       <xslt destdir="${mintlify.output.dir}" style="${args.markdown.toc.xsl}">
         <ditafileset input="true" format="ditamap"/>
+        <param name="mintlify.navigation" expression="${mintlify.navigation}" if:set="mintlify.navigation"/>
         <mapper type="merge" to="${args.markdown.toc.file}"/>
         <xmlcatalog refid="dita.catalog"/>
       </xslt>

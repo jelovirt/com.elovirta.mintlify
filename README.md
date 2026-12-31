@@ -16,8 +16,9 @@ and keep your changes when you build again. If you already have a `docs.json` fi
 
 ## Parameters
 
-| Parameter       | Description                                                          |
-|-----------------|----------------------------------------------------------------------|
-| `mintlify.name` | Site name in a new `docs.json`. The default value is the title of the root map. |
+| Parameter             | Description                                                                              |
+|-----------------------|------------------------------------------------------------------------------------------|
+| `mintlify.name`       | Site name in a new `docs.json`. The default value is the title of the root map.          |
+| `mintlify.navigation` | Navigation element for top-level topics: `pages` (default), `groups`, or `tabs`.         |
 
 [mintlify]: https://www.mintlify.com/
