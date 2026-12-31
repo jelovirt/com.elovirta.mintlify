@@ -2,5 +2,10 @@
   <feature extension="ant.import" file="build.xml"/>
   <transtype name="mintlify" extends="mdx" desc="Mintlify">
     <param name="mintlify.name" desc="Specifies the site name. The default value is the title of the root map." type="string"/>
+    <param name="mintlify.navigation" desc="Specifies how top-level topics are shown in the navigation." type="enum">
+      <val default="true" desc="Pages and groups in a single hierarchy">pages</val>
+      <val desc="Groups">groups</val>
+      <val desc="Tabs">tabs</val>
+    </param>
   </transtype>
 </plugin>
