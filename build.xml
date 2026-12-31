@@ -1,4 +1,4 @@
-<project>
+<project xmlns:if="ant:if">
   <target name="dita2mintlify"
           depends="markdown_mintlify.init,
                    markdown_mdx.init,
@@ -6,11 +6,26 @@
                    preprocess2,
                    markdown.init,
                    markdown.topic,
-                   markdown.map"/>
+                   mintlify.map"/>
   <target name="markdown_mintlify.init">
     <property name="args.xsl" location="${dita.plugin.com.elovirta.mintlify.dir}/xsl/dita2mintlify.xsl"/>
     <property name="args.markdown.toc.xsl" location="${dita.plugin.com.elovirta.mintlify.dir}/xsl/map2mintlify.xsl"/>
     <property name="args.markdown.toc.file" value="docs.json"/>
     <property name="args.rellinks" value="nofamily"/>
+  </target>
+
+  <target name="mintlify.map" depends="markdown.map.init" unless="_markdown.toc.skip">
+    <condition property="mintlify.output.dir" value="${dita.output.dir}" else="${_dita.map.output.dir}">
+      <isset property="inner.transform"/>
+    </condition>
+    <pipeline message="Convert DITA map to Mintlify configuration" taskname="xslt">
+      <xslt destdir="${mintlify.output.dir}" style="${args.markdown.toc.xsl}">
+        <ditafileset input="true" format="ditamap"/>
+        <param name="mintlify.name" expression="${mintlify.name}" if:set="mintlify.name"/>
+        <param name="default-name" expression="${dita.map.filename.root}"/>
+        <mapper type="merge" to="${args.markdown.toc.file}"/>
+        <xmlcatalog refid="dita.catalog"/>
+      </xslt>
+    </pipeline>
   </target>
 </project>

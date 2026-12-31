@@ -12,6 +12,18 @@
     <xsl:output-character character="/" string="/"/>
   </xsl:character-map>
 
+  <!-- Site name, overrides map title -->
+  <xsl:param name="mintlify.name" as="xs:string?"/>
+  <!-- Site name if the map doesn't have a title -->
+  <xsl:param name="default-name" as="xs:string?"/>
+
+  <xsl:variable name="site-name" as="xs:string"
+                select="(($mintlify.name,
+                          /*/*[contains-token(@class, 'topic/title')]//*[contains-token(@class, 'bookmap/mainbooktitle')],
+                          /*/*[contains-token(@class, 'topic/title')],
+                          /*/@title,
+                          $default-name) ! normalize-space(.))[. ne ''][1]"/>
+
   <xsl:template match="/">
     <xsl:apply-templates select="*"/>
   </xsl:template>
@@ -23,7 +35,7 @@
     <xsl:sequence select="map {
       '$schema': 'https://mintlify.com/docs.json',
       'theme': 'mint',
-      'name': 'Com.elovirta.mitlify',
+      'name': $site-name,
       'colors': map {
         'primary': '#16A34A'
       },
